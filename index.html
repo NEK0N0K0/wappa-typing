@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>お弁当屋さんタイピング 🍱 - A〜F弁当づくりゲーム</title>
+  <meta name="description" content="食材をローマ字でタイピングして、A〜Fの6種類のお弁当を完成させよう！具材報酬＆お弁当完成ボーナスで売上アップを目指せ！">
+  <script>
+    (function(d) {
+      var config = {
+        kitId: 'aks1nvy',
+        scriptTimeout: 3000,
+        async: true
+      },
+      h=d.documentElement,t=setTimeout(function(){h.className=h.className.replace(/\bwf-loading\b/g,"")+" wf-inactive";},config.scriptTimeout),tk=d.createElement("script"),f=false,s=d.getElementsByTagName("script")[0],a;h.className+=" wf-loading";tk.src='https://use.typekit.net/'+config.kitId+'.js';tk.async=true;tk.onload=tk.onreadystatechange=function(){a=this.readyState;if(f||a&&a!="complete"&&a!="loaded")return;f=true;clearTimeout(t);try{Typekit.load(config)}catch(e){}};s.parentNode.insertBefore(tk,s)
+    })(document);
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800;900&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="game-viewport">
+    <div id="game-canvas">
+      <!-- スタート画面 -->
+      <div id="screen-start" class="screen active">
+        <div class="start-splash" id="start-splash" role="button" tabindex="0" aria-label="クリックしてはじめる">
+          <img src="images/start/image.png" alt="飯飯屋のわっぱタイピング" class="start-splash-img" draggable="false">
+        </div>
+      </div>
+
+  <!-- ゲーム画面 -->
+  <div id="screen-game" class="screen">
+    <div class="play-stage" id="play-stage">
+      <!-- 1. 一番下の背景 -->
+      <img src="images/start/gemu_haikei.png" alt="" class="play-bg" draggable="false">
+
+      <!-- 2. キャラクター層（背景と板の間、画面中央） -->
+      <div class="kyara-layer" id="kyara-layer">
+        <div class="kyara-actor" id="kyara-actor">
+          <img src="images/kyara/zyuntyo1.png" alt="店員" class="kyara-img" id="kyara-img" draggable="false">
+          <!-- miseruの皿の上に乗る具材画像（miseruに追従） -->
+          <img src="" alt="" class="kyara-plate-guzai" id="kyara-plate-guzai" style="display: none;" draggable="false">
+        </div>
+
+        <!-- キャラクター頭部分の左横に出る状態画像 -->
+        <div class="kyara-head-left" id="kyara-head-left">
+          <img src="" alt="" class="kyara-status-badge" id="kyara-status-badge" style="display: none;" draggable="false">
+        </div>
+      </div>
+
+      <!-- 3. テーブル板 (画面下) -->
+      <div class="ita-layer" id="ita-layer">
+        <img src="images/start/gemu_ita.png" alt="" class="play-ita" draggable="false">
+        <!-- 作り途中のお弁当（最大6つ横並び、左から追加・位置固定） -->
+        <div class="bento-table-slots" id="bento-table-slots">
+          <div class="bento-table-slot" id="bento-table-slot-0"></div>
+          <div class="bento-table-slot" id="bento-table-slot-1"></div>
+          <div class="bento-table-slot" id="bento-table-slot-2"></div>
+          <div class="bento-table-slot" id="bento-table-slot-3"></div>
+          <div class="bento-table-slot" id="bento-table-slot-4"></div>
+          <div class="bento-table-slot" id="bento-table-slot-5"></div>
+        </div>
+      </div>
+
+      <!-- 4. のれん（画面上）＋ 追従するHUD要素 -->
+      <header class="noren-layer" id="noren-layer">
+        <img src="images/start/gemu_noren.png" alt="" class="play-noren" draggable="false">
+        <div class="noren-items">
+          <!-- 左：残り時間 -->
+          <div class="noren-item-wrap noren-zikan-wrap" id="noren-zikan-wrap">
+            <div class="hud-box hud-zikan" id="header-timer">
+              <img src="images/start/gemu_zikan.png" alt="残り時間" class="hud-box-bg" draggable="false">
+              <span class="hud-value" id="display-timer">90</span>
+            </div>
+            <div class="hud-popup-anchor hud-popup-zikan" id="time-popup-anchor"></div>
+          </div>
+
+          <!-- 中左：スコア -->
+          <div class="noren-item-wrap noren-sukoa-wrap" id="noren-sukoa-wrap">
+            <div class="hud-box hud-sukoa" id="header-score">
+              <img src="images/start/gemu_sukoa.png" alt="スコア" class="hud-box-bg" draggable="false">
+              <span class="hud-value" id="display-score">0</span>
+            </div>
+            <div class="hud-popup-anchor hud-popup-sukoa" id="sales-popup-anchor"></div>
+          </div>
+
+          <!-- 右端：停止ボタン -->
+          <div class="noren-item-wrap noren-teisi-wrap">
+            <button type="button" class="btn-teisi" id="btn-pause" title="一時停止">
+              <img src="images/start/gemu_teisi.png" alt="停止" class="teisi-default" draggable="false">
+              <img src="images/start/gemu_teisi2.png" alt="停止" class="teisi-hover" draggable="false">
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- 5. レイヤーの一番上：出題枠 (gemu_waku) -->
+      <section class="waku-layer" id="waku-layer">
+        <div class="kyara-hukidasi" id="kyara-hukidasi" style="display: none;">
+          <img src="images/start/hukidasi.png" alt="" class="hukidasi-bg" draggable="false">
+          <div class="hukidasi-content">
+            <img src="" alt="" class="hukidasi-guzai-img" id="hukidasi-guzai-img" draggable="false">
+            <div class="hukidasi-guzai-name" id="hukidasi-guzai-name"></div>
+          </div>
+        </div>
+        <div class="waku-container" id="waku-container">
+          <!-- 通常問題 用の単一枠 -->
+          <div class="waku-card waku-single" id="waku-single">
+            <img src="images/start/gemu_waku.png" alt="" class="waku-bg" draggable="false">
+            <div class="waku-text">
+              <div class="waku-word" id="waku-word"></div>
+              <div class="waku-romaji" id="question-romaji-display"></div>
+            </div>
+          </div>
+
+          <!-- 選択問題用（初期2個横並び → 1文字入力で1個にスムーズ切替） -->
+          <div class="waku-choice-pair" id="waku-choice-pair" style="display: none;">
+            <div class="waku-card waku-choice-card" id="choice-card-0">
+              <img src="images/start/gemu_waku.png" alt="" class="waku-bg" draggable="false">
+              <div class="waku-text">
+                <div class="waku-word" id="choice-word-0"></div>
+                <div class="waku-romaji" id="choice-romaji-0"></div>
+              </div>
+            </div>
+            <div class="waku-card waku-choice-card" id="choice-card-1">
+              <img src="images/start/gemu_waku.png" alt="" class="waku-bg" draggable="false">
+              <div class="waku-text">
+                <div class="waku-word" id="choice-word-1"></div>
+                <div class="waku-romaji" id="choice-romaji-1"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 開始前カウントダウン (3, 2, 1) -->
+      <div class="countdown-overlay" id="countdown-overlay" style="display: none;">
+        <div class="countdown-number" id="countdown-number">3</div>
+      </div>
+
+      <!-- ルール説明オーバーレイ（スタートクリック後・プレイ前） -->
+      <div class="modal-dim-overlay" id="rule-overlay" style="display: none;">
+        <div class="ruru-panel">
+          <img src="images/start/ruru.png" alt="遊び方" class="ruru-img" draggable="false">
+          <button type="button" class="ruru-start-hitbox" id="btn-rule-start" aria-label="はじめる">
+            <img src="images/start/ui_start.png" alt="はじめる" class="ruru-hover-img" draggable="false">
+          </button>
+        </div>
+      </div>
+
+      <!-- 一時停止オーバーレイ（gemu_teisi押下時） -->
+      <div class="modal-dim-overlay" id="pause-overlay" style="display: none;">
+        <div class="tyudan-panel">
+          <img src="images/start/tyudan_ruru.png" alt="一時停止メニュー" class="ruru-img" draggable="false">
+          <button type="button" class="tyudan-btn tyudan-btn-saisyo" id="btn-pause-restart" aria-label="さいしょから">
+            <img src="images/start/ui_saisyo.png" alt="さいしょから" class="tyudan-hover-img" draggable="false">
+          </button>
+          <button type="button" class="tyudan-btn tyudan-btn-modoru" id="btn-resume" aria-label="ゲームにもどる">
+            <img src="images/start/ui_modoru.png" alt="ゲームにもどる" class="tyudan-hover-img" draggable="false">
+          </button>
+          <button type="button" class="tyudan-btn tyudan-btn-owaru" id="btn-pause-end" aria-label="おわる">
+            <img src="images/start/sukoa_owaru2.png" alt="おわる" class="tyudan-hover-img" draggable="false">
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ゲームオーバー（スコア）画面 -->
+  <div id="screen-gameover" class="screen">
+    <div class="score-stage">
+      <div class="sukoa-board">
+        <img src="images/start/sukoa.png" alt="スコア" class="sukoa-bg" draggable="false">
+        <span class="sukoa-val sukoa-today" id="final-score">0</span>
+        <span class="sukoa-val sukoa-stat sukoa-high" id="final-high-score">0</span>
+        <span class="sukoa-val sukoa-stat sukoa-bento" id="final-bento">0</span>
+        <span class="sukoa-val sukoa-stat sukoa-ing" id="final-ingredients">0</span>
+        <span class="sukoa-val sukoa-stat sukoa-kps" id="final-kps">0.0</span>
+        <span class="sukoa-val sukoa-stat sukoa-keys" id="final-keystrokes">0</span>
+        <span class="sukoa-val sukoa-stat sukoa-miss" id="final-misses">0</span>
+      </div>
+
+      <img src="images/start/hitokutimemo.png" alt="ひとくちメモ" class="sukoa-memo" draggable="false">
+
+      <div class="sukoa-actions">
+        <button type="button" class="sukoa-action-btn" id="btn-score-end" aria-label="おわる">
+          <img src="images/start/sukoa_owaru.png" alt="おわる" class="btn-img-default" draggable="false">
+          <img src="images/start/sukoa_owaru2.png" alt="おわる" class="btn-img-hover" draggable="false">
+        </button>
+        <button type="button" class="sukoa-action-btn" id="btn-restart" aria-label="もう一度プレイする">
+          <img src="images/start/sukoa_mouitido.png" alt="もう一度プレイする" class="btn-img-default" draggable="false">
+          <img src="images/start/sukoa_mouitido2.png" alt="もう一度プレイする" class="btn-img-hover" draggable="false">
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- エフェクト用レイヤー -->
+  <div id="effect-layer" class="effect-layer"></div>
+
+      <!-- お弁当完成ポップアップモーダル -->
+      <div id="bento-complete-overlay" class="bento-complete-overlay">
+        <div class="bento-complete-card">
+          <div class="bento-complete-fireworks">✨🎉🎊✨</div>
+          <div class="bento-complete-icon" id="bento-complete-icon">🍱</div>
+          <div class="bento-complete-title" id="bento-complete-name">A弁当 完成！</div>
+          <div class="bento-complete-bonus" id="bento-complete-bonus">⏱ 制限時間 +1秒！</div>
+        </div>
+      </div>
+
+      <!-- まげわっぱ 3段スライド切り替えトランジション -->
+      <div id="magewappa-transition" class="magewappa-transition" aria-hidden="true">
+        <div class="magewappa-bar wapa-bar-1"></div>
+        <div class="magewappa-bar wapa-bar-2"></div>
+        <div class="magewappa-bar wapa-bar-3"></div>
+      </div>
+
+    </div><!-- /#game-canvas -->
+  </div><!-- /#game-viewport -->
+
+  <script src="data.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,2832 @@
+/* ======= リセット & ベース ======= */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --bg-deep: #0d111a;
+  --bg-panel: #151c2c;
+  --bg-card: #1a233a;
+  --bg-card-hover: #222f4f;
+  --accent-gold: #fbbf24;
+  --accent-orange: #f97316;
+  --accent-cyan: #06b6d4;
+  --accent-pink: #ec4899;
+  --accent-green: #22c55e;
+  --accent-red: #ef4444;
+  --text-primary: #f8fafc;
+  --text-muted: #94a3b8;
+  --border: rgba(255, 255, 255, 0.1);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Webフォント: みぞれ墨東 (Typekitファミリー名: mizoletbokutoh) */
+  --font-mizore: "mizoletbokutoh", "fot-mizore-bokuto-std", "みぞれ墨東 Std", "fot-mizore-bokuto", "Mizore Bokuto", "M PLUS Rounded 1c", 'Noto Sans JP', sans-serif;
+  /* Webフォント: AB-昭和丸 */
+  --font-showamaru: "ab-syowamaru", "ab-showamaru", "AB-昭和丸", "AB-Syowamaru", "AB-Showamaru", var(--font-mizore);
+}
+
+html,
+body {
+  height: 100%;
+  width: 100%;
+  font-family: 'M PLUS Rounded 1c', 'Noto Sans JP', sans-serif;
+  background: #dbbe96;
+  color: var(--text-primary);
+  overflow: hidden;
+  user-select: none;
+}
+
+/* 4:3 640x480 ゲーム用ビューポート & キャンバス (125%拡大表示) */
+#game-viewport {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #dbbe96;
+  overflow: hidden;
+}
+
+/* haike1.png の斜め右下(X+, Y+)シームレススクロール
+   1マスサイズ: 102px × 84px
+   継ぎ目なく永遠にループするよう移動量を縦横の公倍数に設定:
+   横: 102px × 14 = 1428px
+   縦:  84px × 17 = 1428px
+   1周期 約58秒、等速(linear)・無限ループ */
+@keyframes bgDiagonalScroll {
+  0% {
+    background-position: 0px 0px;
+  }
+
+  100% {
+    background-position: 1428px 1428px;
+  }
+}
+
+#game-canvas {
+  position: relative;
+  width: 640px;
+  height: 480px;
+  min-width: 640px;
+  min-height: 480px;
+  max-width: 640px;
+  max-height: 480px;
+  background-color: var(--bg-deep);
+  background-image: url('images/haike/haike1.png');
+  background-repeat: repeat;
+  background-size: 102px 84px;
+  animation: bgDiagonalScroll 58s linear infinite;
+  box-shadow: none;
+  outline: 3px solid #564533;
+  border-radius: 4px;
+  overflow: hidden;
+  transform: scale(1.25);
+  transform-origin: center center;
+}
+
+/* ピクセルアート（ドット絵）のシャープ化 */
+.pixelated {
+  image-rendering: -moz-crisp-edges;
+  image-rendering: -webkit-crisp-edges;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* ======= 画面切り替え管理 ======= */
+.screen {
+  position: absolute;
+  inset: 0;
+  display: none;
+  overflow: auto;
+}
+
+.screen.active {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ======= スタート画面 ======= */
+#screen-start {
+  background: #000;
+  overflow: hidden;
+}
+
+.start-splash {
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  position: relative;
+}
+
+.start-splash-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.start-container {
+  max-width: 720px;
+  width: 100%;
+  text-align: center;
+  animation: fadeUp 0.6s ease;
+}
+
+.bento-emoji-title {
+  font-size: 60px;
+  line-height: 1;
+  margin-bottom: 6px;
+  filter: drop-shadow(0 8px 24px rgba(251, 191, 36, 0.45));
+  animation: float 3s ease-in-out infinite;
+}
+
+/* ======= みぞれ墨東 フォント適用（タイトル・見出し・タイピング出題文字） ======= */
+.game-title,
+.gameover-title,
+.how-to-play h2,
+.recipe-preview-heading,
+.recipe-badge-title,
+.section-title,
+.ranking-heading,
+.choice-prompt,
+.choice-name,
+.question-name {
+  font-family: var(--font-mizore);
+}
+
+.game-title {
+  font-size: clamp(1.8rem, 4.5vw, 2.8rem);
+  font-weight: 900;
+  background: linear-gradient(135deg, #fbbf24 0%, #f97316 50%, #ec4899 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  line-height: 1.15;
+  margin-bottom: 6px;
+  letter-spacing: 0.03em;
+}
+
+.game-subtitle {
+  color: var(--text-muted);
+  font-size: 0.92rem;
+  margin-bottom: 14px;
+  font-weight: 500;
+}
+
+.how-to-play {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 16px 20px;
+  margin-bottom: 18px;
+  backdrop-filter: blur(14px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
+.how-to-play h2 {
+  font-size: 1.05rem;
+  color: var(--accent-cyan);
+  margin-bottom: 10px;
+  font-weight: 800;
+}
+
+.how-to-play ul {
+  list-style: none;
+  text-align: left;
+  margin-bottom: 14px;
+}
+
+.how-to-play ul li {
+  padding: 5px 0;
+  font-size: 0.88rem;
+  border-bottom: 1px solid var(--border);
+  color: #cbd5e1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.how-to-play ul li:last-child {
+  border-bottom: none;
+}
+
+.recipe-preview {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.recipe-card {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  border: 1.5px solid var(--border);
+  text-align: left;
+  transition: transform 0.2s;
+}
+
+.recipe-card:hover {
+  transform: translateY(-2px);
+}
+
+.recipe-card-a {
+  border-color: rgba(251, 191, 36, 0.45);
+}
+
+.recipe-card-b {
+  border-color: rgba(6, 182, 212, 0.45);
+}
+
+.recipe-card-c {
+  border-color: rgba(236, 72, 153, 0.45);
+}
+
+.recipe-badge-title {
+  font-size: 0.85rem;
+  font-weight: 800;
+  margin-bottom: 8px;
+}
+
+.recipe-card-a .recipe-badge-title {
+  color: var(--accent-gold);
+}
+
+.recipe-card-b .recipe-badge-title {
+  color: var(--accent-cyan);
+}
+
+.recipe-card-c .recipe-badge-title {
+  color: var(--accent-pink);
+}
+
+.recipe-items {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.recipe-items .ri {
+  font-size: 0.78rem;
+  color: #e2e8f0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mini-icon {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+
+/* ======= ボタン ======= */
+.btn-primary {
+  background: linear-gradient(135deg, #fbbf24, #f97316);
+  color: #1a1000;
+  border: none;
+  padding: 14px 48px;
+  font-size: 1.15rem;
+  font-weight: 900;
+  font-family: inherit;
+  border-radius: 50px;
+  cursor: pointer;
+  letter-spacing: 0.06em;
+  box-shadow: 0 6px 24px rgba(249, 115, 22, 0.4);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.btn-primary:hover {
+  transform: translateY(-3px) scale(1.03);
+  box-shadow: 0 10px 32px rgba(249, 115, 22, 0.6);
+}
+
+.btn-primary:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.btn-secondary {
+  background: transparent;
+  color: var(--text-muted);
+  border: 1.5px solid var(--border);
+  padding: 14px 40px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-family: inherit;
+  border-radius: 50px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-primary);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.pulse {
+  animation: pulse-btn 2.2s ease-in-out infinite;
+}
+
+/* ======= ゲーム画面レイアウト ======= */
+#screen-game {
+  background: var(--bg-deep);
+  height: 100%;
+  max-height: 100%;
+  overflow: hidden;
+}
+
+.game-layout {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: 100%;
+  max-height: 100%;
+  overflow: hidden;
+}
+
+/* ======= 4. 売上金額、残り時間、完成数を表示するエリア（HUD） ======= */
+.game-header {
+  display: flex;
+  background: var(--bg-panel);
+  border-bottom: 1.5px solid var(--border);
+  z-index: 10;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+}
+
+.header-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 10px;
+  border-right: 1.5px solid var(--border);
+}
+
+.header-item:last-child {
+  border-right: none;
+}
+
+.header-label {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-weight: 800;
+  margin-bottom: 2px;
+}
+
+.header-value {
+  font-size: 1.85rem;
+  font-weight: 900;
+  color: var(--accent-gold);
+  line-height: 1;
+  font-feature-settings: "tnum";
+}
+
+.sales-value {
+  color: #fbbf24;
+  text-shadow: 0 0 12px rgba(251, 191, 36, 0.4);
+}
+
+.header-timer .header-value {
+  color: var(--accent-cyan);
+}
+
+.header-timer.warning .header-value {
+  color: var(--accent-red);
+  animation: pulse-warning 0.5s ease-in-out infinite;
+}
+
+/* ======= メインゲームエリア ======= */
+.game-main {
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  gap: 0;
+  overflow: hidden;
+  height: 100%;
+}
+
+/* ======= 1. 出題中の文字を表示するエリア ======= */
+.typing-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: radial-gradient(circle at 50% 40%, #152238 0%, var(--bg-deep) 100%);
+  border-right: 1.5px solid var(--border);
+  position: relative;
+  overflow: hidden;
+}
+
+.question-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 500px;
+}
+
+.question-ingredient-visual {
+  width: 140px;
+  height: 140px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: var(--radius-lg);
+  border: 2px solid rgba(255, 255, 255, 0.15);
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4), inset 0 0 20px rgba(255, 255, 255, 0.02);
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.question-ingredient-visual.bounce-success {
+  animation: bounce-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.question-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 8px;
+}
+
+.question-emoji {
+  font-size: 80px;
+  line-height: 1;
+}
+
+.question-name-wrap {
+  text-align: center;
+}
+
+.question-name {
+  font-size: 2.1rem;
+  font-weight: 900;
+  color: var(--text-primary);
+  text-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+  letter-spacing: 0.04em;
+}
+
+/* ローマ字ガイド表示 */
+.question-romaji-display {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  min-height: 52px;
+  background: rgba(0, 0, 0, 0.25);
+  padding: 6px 18px;
+  border-radius: 30px;
+  border: 1.5px solid rgba(255, 255, 255, 0.08);
+}
+
+.romaji-char {
+  font-size: 2.2rem;
+  font-weight: 900;
+  width: 1.15ch;
+  text-align: center;
+  font-family: 'Consolas', 'Courier New', monospace;
+  transition: color 0.1s;
+}
+
+.romaji-char.typed {
+  color: var(--accent-green);
+  text-shadow: 0 0 12px rgba(34, 197, 94, 0.5);
+}
+
+.romaji-char.current {
+  color: #ffffff;
+  text-shadow: 0 0 16px rgba(255, 255, 255, 0.9);
+  animation: blink-cursor 0.7s ease-in-out infinite;
+}
+
+.romaji-char.pending {
+  color: rgba(255, 255, 255, 0.25);
+}
+
+.choice-romaji-placeholder {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  letter-spacing: 0.05em;
+  padding: 6px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  user-select: none;
+}
+
+.input-feedback {
+  font-size: 1.05rem;
+  font-weight: 800;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.input-feedback.correct {
+  color: var(--accent-green);
+  text-shadow: 0 0 10px rgba(34, 197, 94, 0.5);
+}
+
+.input-feedback.wrong {
+  color: var(--accent-red);
+}
+
+.keyboard-hint {
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  letter-spacing: 0.06em;
+  margin-top: 8px;
+  opacity: 0.8;
+}
+
+/* ======= 2. 具材ストックエリア（全9種） ======= */
+.stock-area {
+  padding: 14px;
+  overflow-y: auto;
+  background: var(--bg-panel);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.section-title {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--text-muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.stock-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.stock-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 24px 12px;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.6;
+  border: 1.5px dashed var(--border);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.stock-card {
+  background: var(--bg-card);
+  border-radius: var(--radius-md);
+  padding: 8px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  border: 1.5px solid var(--border);
+  position: relative;
+  transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+  overflow: hidden;
+}
+
+.stock-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--card-accent, var(--accent-gold));
+  opacity: 0.85;
+}
+
+.stock-card.just-acquired {
+  border-color: var(--card-accent, var(--accent-gold));
+  box-shadow: 0 0 18px rgba(251, 191, 36, 0.45);
+  animation: pop 0.4s ease;
+}
+
+.stock-visual {
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stock-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.stock-emoji {
+  font-size: 34px;
+  line-height: 1;
+}
+
+.stock-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+}
+
+.stock-name {
+  font-size: 0.75rem;
+  color: #cbd5e1;
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.stock-price-tag {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--accent-gold);
+  opacity: 0.9;
+}
+
+.stock-count-badge {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  font-weight: 900;
+  padding: 2px 10px;
+  border-radius: 20px;
+  min-width: 28px;
+  text-align: center;
+  font-feature-settings: "tnum";
+  margin-top: 2px;
+}
+
+.stock-count-badge.bump {
+  background: var(--card-accent, var(--accent-gold));
+  color: #000;
+  animation: bump 0.3s ease;
+}
+
+/* ======= 3. 作成中のお弁当と完成したお弁当を表示するエリア ======= */
+.bento-area {
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  border-top: 1.5px solid var(--border);
+  background: var(--bg-panel);
+  max-height: 220px;
+  height: 220px;
+  overflow: hidden;
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.25);
+}
+
+.bento-section {
+  padding: 12px 14px;
+  border-right: 1.5px solid var(--border);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bento-section:last-child {
+  border-right: none;
+}
+
+/* 作成中のお弁当（レシピ進捗カード） */
+.bento-progress {
+  display: flex;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.recipe-progress-card {
+  background: var(--bg-card);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  flex: 1;
+  border: 1.5px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: border-color 0.25s, box-shadow 0.25s;
+}
+
+.recipe-progress-card.ready-to-complete {
+  border-color: var(--accent-green);
+  box-shadow: 0 0 16px rgba(34, 197, 94, 0.3);
+}
+
+.recipe-progress-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.recipe-progress-title {
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.recipe-progress-bonus {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--accent-gold);
+  background: rgba(251, 191, 36, 0.15);
+  padding: 1px 6px;
+  border-radius: 10px;
+}
+
+.progress-ing-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.progress-ing-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  transition: color 0.2s;
+}
+
+.progress-ing-item.met {
+  color: var(--accent-green);
+  font-weight: 700;
+}
+
+.progress-ing-visual {
+  width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.progress-ing-icon {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.progress-ing-name {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.progress-ing-badge {
+  font-weight: 800;
+  font-size: 0.72rem;
+  background: rgba(255, 255, 255, 0.06);
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-feature-settings: "tnum";
+}
+
+.progress-ing-item.met .progress-ing-badge {
+  background: rgba(34, 197, 94, 0.2);
+  color: var(--accent-green);
+}
+
+/* 完成したお弁当リスト */
+.completed-bento-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-content: flex-start;
+}
+
+.no-bento-msg {
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  padding: 10px 0;
+  font-weight: 500;
+}
+
+.completed-bento-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg-card);
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+  border: 1.5px solid var(--border);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  animation: pop-in 0.3s ease;
+}
+
+.completed-bento-visual {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.completed-bento-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.completed-bento-emoji {
+  font-size: 28px;
+}
+
+.completed-bento-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.completed-bento-name {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--accent-gold);
+}
+
+.completed-bento-badge {
+  font-size: 1rem;
+  font-weight: 900;
+  color: var(--text-primary);
+}
+
+/* ======= ゲームオーバー画面 ======= */
+#screen-gameover {
+  background: radial-gradient(circle at 50% 20%, #1e2e4a 0%, var(--bg-deep) 75%);
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.gameover-container {
+  max-width: 580px;
+  width: 100%;
+  text-align: center;
+  animation: fadeUp 0.5s ease;
+}
+
+.gameover-emoji {
+  font-size: 64px;
+  margin-bottom: 6px;
+  animation: float 3s ease-in-out infinite;
+}
+
+.gameover-title {
+  font-size: 2.2rem;
+  font-weight: 900;
+  background: linear-gradient(135deg, #fbbf24, #f97316);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 20px;
+}
+
+.result-board {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.result-item {
+  flex: 1;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  backdrop-filter: blur(10px);
+}
+
+.result-label {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.result-value {
+  font-size: 2rem;
+  font-weight: 900;
+  color: var(--accent-gold);
+  line-height: 1.1;
+  font-feature-settings: "tnum";
+}
+
+.result-unit {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+/* タイピング成績ボード（打/秒、打鍵数、正答率、ミス数） */
+.result-stats-board {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.result-stat-item {
+  background: rgba(0, 0, 0, 0.28);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  backdrop-filter: blur(8px);
+}
+
+.result-stat-item .stat-label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--text-muted);
+  text-align: center;
+  white-space: nowrap;
+  letter-spacing: 0.04em;
+}
+
+.result-stat-item .stat-value-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+}
+
+.result-stat-item .stat-value {
+  font-size: 1.55rem;
+  font-weight: 900;
+  color: var(--text-primary);
+  font-feature-settings: "tnum";
+}
+
+.result-stat-item .stat-value.miss-value {
+  color: #f87171;
+}
+
+.result-stat-item .stat-unit {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+/* 職人・店舗ランク */
+.rank-display {
+  margin-bottom: 16px;
+}
+
+.rank-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 28px;
+  border-radius: 50px;
+  margin-bottom: 8px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+}
+
+.rank-badge.rank-sss {
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  color: #1a1000;
+}
+
+.rank-badge.rank-ss {
+  background: linear-gradient(135deg, #a855f7, #c084fc);
+  color: #ffffff;
+}
+
+.rank-badge.rank-s {
+  background: linear-gradient(135deg, #3b82f6, #60a5fa);
+  color: #ffffff;
+}
+
+.rank-badge.rank-a {
+  background: linear-gradient(135deg, #22c55e, #4ade80);
+  color: #ffffff;
+}
+
+.rank-badge.rank-b {
+  background: linear-gradient(135deg, #64748b, #94a3b8);
+  color: #ffffff;
+}
+
+.rank-badge.rank-c {
+  background: linear-gradient(135deg, #475569, #64748b);
+  color: #ffffff;
+}
+
+.rank-emoji {
+  font-size: 1.6rem;
+}
+
+.rank-label {
+  font-size: 1.5rem;
+  font-weight: 900;
+}
+
+.rank-comment {
+  font-size: 0.9rem;
+  color: #cbd5e1;
+  line-height: 1.4;
+  font-weight: 500;
+}
+
+/* 完成まとめ */
+.completed-bento-recap {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  margin-bottom: 20px;
+  backdrop-filter: blur(10px);
+}
+
+.recap-title {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  font-weight: 800;
+  margin-bottom: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.recap-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+.recap-chip {
+  background: rgba(251, 191, 36, 0.15);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  padding: 5px 14px;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.recap-chip-name {
+  color: var(--accent-gold);
+  font-weight: 800;
+  font-size: 0.85rem;
+}
+
+.recap-chip-count {
+  color: #ffffff;
+  font-weight: 900;
+  font-size: 0.9rem;
+}
+
+.recap-empty {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.gameover-buttons {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+
+/* ======= エフェクトレイヤー ======= */
+.effect-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 100;
+  overflow: hidden;
+}
+
+.score-popup {
+  position: absolute;
+  transform: translateX(-50%);
+  font-size: 1.8rem;
+  font-weight: 900;
+  color: var(--accent-gold);
+  text-shadow: 0 0 16px rgba(251, 191, 36, 0.85);
+  animation: floatUp 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* お弁当完成ポップアップモーダル */
+.bento-complete-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 200;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.bento-complete-overlay.active {
+  opacity: 1;
+}
+
+.bento-complete-popup {
+  background: linear-gradient(135deg, rgba(26, 35, 58, 0.97), rgba(13, 17, 26, 0.97));
+  border: 2.5px solid var(--accent-gold);
+  border-radius: var(--radius-lg);
+  padding: 32px 48px;
+  text-align: center;
+  box-shadow: 0 0 70px rgba(251, 191, 36, 0.4), 0 24px 48px rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(16px);
+  transform: scale(0.75);
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.bento-complete-overlay.active .bento-complete-popup {
+  transform: scale(1);
+}
+
+.bento-complete-icon {
+  width: 120px;
+  height: 120px;
+  margin: 0 auto 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bento-complete-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.bento-complete-emoji {
+  font-size: 70px;
+}
+
+.bento-complete-text {
+  font-size: 1.5rem;
+  font-weight: 900;
+  color: var(--accent-gold);
+  margin-bottom: 6px;
+  letter-spacing: 0.06em;
+}
+
+.bento-complete-name {
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+/* ======= アニメーションキーフレーム ======= */
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes float {
+
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes pulse-btn {
+
+  0%,
+  100% {
+    box-shadow: 0 6px 24px rgba(249, 115, 22, 0.4), 0 0 0 0 rgba(249, 115, 22, 0.3);
+  }
+
+  50% {
+    box-shadow: 0 6px 24px rgba(249, 115, 22, 0.6), 0 0 0 14px rgba(249, 115, 22, 0);
+  }
+}
+
+@keyframes bounce-in {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+
+  70% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.08);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes bump {
+  0% {
+    transform: scale(1);
+  }
+
+  40% {
+    transform: scale(1.35);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes blink-cursor {
+
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes floatUp {
+  0% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-65px);
+  }
+}
+
+@keyframes shake {
+
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  20% {
+    transform: translateX(-9px);
+  }
+
+  40% {
+    transform: translateX(9px);
+  }
+
+  60% {
+    transform: translateX(-6px);
+  }
+
+  80% {
+    transform: translateX(6px);
+  }
+}
+
+@keyframes pop-in {
+  from {
+    transform: scale(0.7);
+    opacity: 0;
+  }
+
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes pulse-warning {
+
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.12);
+  }
+}
+
+/* ======= スクロールバー ======= */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+/* ======= レスポンシブ対応 ======= */
+/* 画面全体が768px以下の場合のみモバイル向けスタックレイアウトを適用。
+   PC等のFullHD環境(1920x1080)ではゲーム画面本来の2カラムレイアウトを維持します */
+@media (max-width: 768px) and (max-height: 500px) {
+  .game-main {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr auto;
+  }
+
+  .typing-area {
+    border-right: none;
+    border-bottom: 1.5px solid var(--border);
+    padding: 14px;
+  }
+
+  .question-ingredient-visual {
+    width: 100px;
+    height: 100px;
+  }
+
+  .question-name {
+    font-size: 1.6rem;
+  }
+
+  .romaji-char {
+    font-size: 1.7rem;
+  }
+
+  .stock-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .bento-area {
+    grid-template-columns: 1fr;
+    max-height: 240px;
+    height: 240px;
+  }
+
+  .bento-section {
+    border-right: none;
+    border-bottom: 1.5px solid var(--border);
+  }
+
+  .recipe-preview {
+    grid-template-columns: 1fr;
+  }
+
+  .result-board {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .result-stats-board {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+}
+
+/* ======= 新規追加スタイル：問題バッジ & 報酬バッジ ======= */
+.question-type-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 9999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--accent-cyan);
+  border: 1px solid rgba(6, 182, 212, 0.4);
+  margin-bottom: 6px;
+  letter-spacing: 0.05em;
+}
+
+.question-type-badge.choice-badge {
+  background: rgba(249, 115, 22, 0.15);
+  color: #fb923c;
+  border-color: rgba(249, 115, 22, 0.5);
+  animation: pulse-badge 2s infinite ease-in-out;
+}
+
+@keyframes pulse-badge {
+
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 rgba(249, 115, 22, 0);
+  }
+
+  50% {
+    transform: scale(1.04);
+    box-shadow: 0 0 12px rgba(249, 115, 22, 0.4);
+  }
+}
+
+.question-reward-badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 9999px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.2), rgba(249, 115, 22, 0.2));
+  color: var(--accent-gold);
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  margin-left: 8px;
+  vertical-align: middle;
+}
+
+.question-sub-label {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin-bottom: 2px;
+  font-weight: 600;
+}
+
+/* ======= 新規追加スタイル：選択問題エリア ======= */
+.choice-options-container {
+  margin: 10px 0 14px 0;
+  padding: 12px 16px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1.5px dashed rgba(249, 115, 22, 0.5);
+  border-radius: var(--radius-md);
+  max-width: 480px;
+  width: 100%;
+  animation: fadeUp 0.3s ease;
+}
+
+.choice-prompt {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #fdba74;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.choice-cards-wrap {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+}
+
+.choice-card {
+  flex: 1;
+  max-width: 180px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1.5px solid var(--border);
+  text-align: center;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  transition: var(--transition);
+}
+
+.choice-card .choice-label {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  display: block;
+  margin-bottom: 2px;
+  letter-spacing: 0.05em;
+}
+
+.choice-card .choice-method-text {
+  color: #fef08a;
+}
+
+.choice-card.typing-active {
+  border-color: var(--accent-gold);
+  box-shadow: 0 0 16px rgba(251, 191, 36, 0.4);
+  transform: translateY(-2px);
+}
+
+.choice-card.choice-correct {
+  border-color: var(--accent-green);
+  background: rgba(34, 197, 94, 0.15);
+  box-shadow: 0 0 20px rgba(34, 197, 94, 0.5);
+  transform: scale(1.04);
+}
+
+.choice-card.choice-wrong {
+  border-color: var(--accent-red);
+  background: rgba(239, 68, 68, 0.15);
+  box-shadow: 0 0 20px rgba(239, 68, 68, 0.5);
+  animation: shake 0.4s ease;
+}
+
+.choice-card.dimmed {
+  opacity: 0.4;
+  filter: grayscale(0.6);
+}
+
+/* ======= 新規追加スタイル：入力欄 ======= */
+.typing-input-wrapper {
+  margin: 8px 0 10px 0;
+  max-width: 420px;
+  width: 100%;
+}
+
+.typing-input-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-align: left;
+  margin-bottom: 4px;
+  letter-spacing: 0.05em;
+}
+
+.typing-input-box {
+  background: rgba(0, 0, 0, 0.45);
+  border: 2px solid rgba(6, 182, 212, 0.5);
+  border-radius: var(--radius-sm);
+  padding: 8px 16px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.5), 0 0 12px rgba(6, 182, 212, 0.15);
+  font-family: 'Noto Sans JP', monospace;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #38bdf8;
+  position: relative;
+}
+
+.typing-input-box .cursor {
+  display: inline-block;
+  width: 2.5px;
+  height: 1.2em;
+  background-color: var(--accent-cyan);
+  margin-left: 2px;
+  vertical-align: middle;
+  animation: blink-cursor 0.9s infinite;
+}
+
+@keyframes blink-cursor {
+
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0;
+  }
+}
+
+/* ======= 新規追加スタイル：A〜Fお弁当進捗 ======= */
+.bento-progress-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+  padding: 4px;
+}
+
+.recipe-progress-card {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: var(--transition);
+  position: relative;
+}
+
+.recipe-progress-card.ready-to-complete {
+  border-color: var(--accent-gold);
+  background: rgba(251, 191, 36, 0.07);
+  box-shadow: 0 0 16px rgba(251, 191, 36, 0.25);
+}
+
+.recipe-progress-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 6px;
+}
+
+.recipe-progress-title {
+  font-weight: 800;
+  font-size: 0.95rem;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.recipe-progress-bonus {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--accent-gold);
+  background: rgba(251, 191, 36, 0.15);
+  padding: 2px 8px;
+  border-radius: 9999px;
+}
+
+.progress-slot-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.progress-slot-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 8px;
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: 6px;
+  font-size: 0.82rem;
+  border-left: 3px solid rgba(255, 255, 255, 0.15);
+  transition: var(--transition);
+}
+
+.progress-slot-item.met {
+  background: rgba(34, 197, 94, 0.12);
+  border-left-color: var(--accent-green);
+}
+
+.progress-slot-info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #cbd5e1;
+}
+
+.progress-slot-item.met .progress-slot-info {
+  color: #86efac;
+  font-weight: 700;
+}
+
+.progress-slot-badge {
+  font-size: 0.76rem;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-muted);
+}
+
+.progress-slot-item.met .progress-slot-badge {
+  background: rgba(34, 197, 94, 0.25);
+  color: #4ade80;
+}
+
+/* 完成お弁当エリアの表示 */
+.completed-bento-grid-compact {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 10px;
+}
+
+.completed-bento-card {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 10px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.completed-bento-card .bento-thumb {
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.completed-bento-card .bento-name {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.completed-bento-card .bento-count-badge {
+  background: linear-gradient(135deg, var(--accent-gold), var(--accent-orange));
+  color: #1a1a1a;
+  font-weight: 900;
+  font-size: 0.85rem;
+  padding: 2px 8px;
+  border-radius: 9999px;
+}
+
+.recipe-preview-heading {
+  font-size: 0.95rem;
+  color: var(--accent-gold);
+  margin: 14px 0 8px 0;
+  font-weight: 700;
+  text-align: left;
+}
+
+/* ======= タイムボーナス演出スタイル ======= */
+.recipe-progress-bonus.time-bonus {
+  background: rgba(6, 182, 212, 0.2);
+  color: #38bdf8;
+  border: 1px solid rgba(6, 182, 212, 0.4);
+}
+
+.score-popup.time-bonus-popup {
+  color: #38bdf8;
+  border-color: rgba(6, 182, 212, 0.6);
+  background: rgba(6, 182, 212, 0.2);
+  font-size: 1.8rem;
+  box-shadow: 0 0 20px rgba(6, 182, 212, 0.6);
+  animation: floatUpFade 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+@keyframes floatUpFade {
+  0% {
+    transform: translate(-50%, 0) scale(0.6);
+    opacity: 0;
+  }
+
+  30% {
+    transform: translate(-50%, -15px) scale(1.2);
+    opacity: 1;
+  }
+
+  100% {
+    transform: translate(-50%, -45px) scale(1);
+    opacity: 0;
+  }
+}
+
+.header-timer.bonus-pulse {
+  animation: timer-bump 0.5s ease-out;
+}
+
+@keyframes timer-bump {
+  0% {
+    transform: scale(1);
+  }
+
+  40% {
+    transform: scale(1.3);
+    filter: drop-shadow(0 0 16px #38bdf8);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* ======= まげわっぱ 3段スライド切り替えトランジション ======= */
+.magewappa-transition {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+  z-index: 1000;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+.magewappa-transition.is-active {
+  visibility: visible;
+  pointer-events: auto;
+  /* トランジション中の誤操作防止 */
+}
+
+.magewappa-bar {
+  flex: 1;
+  width: 100%;
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: center;
+  transform: translate3d(-100%, 0, 0);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.wapa-bar-1 {
+  background-image: url('images/kirikae/wapa1.png');
+}
+
+.wapa-bar-2 {
+  background-image: url('images/kirikae/wapa2.png');
+}
+
+.wapa-bar-3 {
+  background-image: url('images/kirikae/wapa3.png');
+}
+
+/* アニメーション定義:
+   全体の所要時間: 1.7s
+   イージング: cubic-bezier(0.77, 0, 0.175, 1)
+   時差 (スタッガーディレイ): 各段 0.05s (0s, 0.05s, 0.10s)
+   動作:
+     左(-100%) から中央(0%) に滑り込んで画面を完全に覆う
+     中央(0%) で一瞬静止
+     そのまま右(+100%) へ滑り抜けて画面が現れる
+*/
+.magewappa-transition.animating .magewappa-bar {
+  animation-duration: 1.7s;
+  animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1);
+  animation-fill-mode: forwards;
+}
+
+.magewappa-transition.animating .wapa-bar-1 {
+  animation-name: wapaSlide1;
+  animation-delay: 0s;
+}
+
+.magewappa-transition.animating .wapa-bar-2 {
+  animation-name: wapaSlide2;
+  animation-delay: 0.05s;
+}
+
+.magewappa-transition.animating .wapa-bar-3 {
+  animation-name: wapaSlide3;
+  animation-delay: 0.10s;
+}
+
+@keyframes wapaSlide1 {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+
+  45%,
+  55% {
+    transform: translate3d(0, 0, 0);
+  }
+
+  100% {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+@keyframes wapaSlide2 {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+
+  45%,
+  55% {
+    transform: translate3d(0, 0, 0);
+  }
+
+  100% {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+@keyframes wapaSlide3 {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+
+  45%,
+  55% {
+    transform: translate3d(0, 0, 0);
+  }
+
+  100% {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+/* =========================================================
+   プレイ画面 新ビジュアル (mihon_gemu 準拠)
+   ========================================================= */
+#screen-game {
+  overflow: hidden;
+  font-family: var(--font-mizore);
+}
+
+.play-stage {
+  position: relative;
+  width: 640px;
+  height: 480px;
+  overflow: hidden;
+  font-family: var(--font-mizore);
+}
+
+/* 1. 一番下の背景 */
+.play-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* 2. キャラクター層（背景と板の間、画面中央） */
+.kyara-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.kyara-actor {
+  position: absolute;
+  inset: 0;
+  transform-origin: bottom center;
+}
+
+.kyara-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+/* miseruの皿の上に表示する具材画像（すべて同位置・miseruに追従） */
+.kyara-plate-guzai {
+  position: absolute;
+  left: 40.85%;
+  top: 52.0%;
+  transform: translate(-50%, -50%);
+  width: 86px;
+  height: 62px;
+  object-fit: contain;
+  z-index: 3;
+}
+
+/* 驚いて飛び上がるコミカルなリアクションアニメーション
+   - 支点: bottom center
+   - 速度: 0.94秒
+   - 跳ねの高さ: 基本の約0.8倍
+   - スカッシュ: 基本の約0.1倍
+   - 左右の揺れなし */
+.kyara-actor.surprise-jump {
+  animation: kyaraSurpriseJump 0.94s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes kyaraSurpriseJump {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1, 1);
+  }
+
+  10% {
+    transform: translate3d(0, -3px, 0) scale(0.984, 1.022);
+  }
+
+  28% {
+    transform: translate3d(0, -22px, 0) scale(0.992, 1.012);
+  }
+
+  46% {
+    transform: translate3d(0, -13px, 0) scale(0.998, 1.004);
+  }
+
+  64% {
+    transform: translate3d(0, 0, 0) scale(1.02, 0.98);
+  }
+
+  80% {
+    transform: translate3d(0, -2px, 0) scale(0.997, 1.004);
+  }
+
+  100% {
+    transform: translate3d(0, 0, 0) scale(1, 1);
+  }
+}
+
+/* キャラクター頭部分の左横の吹き出し・状態表示 */
+.kyara-head-left {
+  position: absolute;
+  left: 112px;
+  top: 98px;
+  width: 150px;
+  height: 124px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.kyara-hukidasi {
+  position: absolute;
+  right: 74px;
+  bottom: 94px;
+  width: 146px;
+  height: 121px;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.hukidasi-bg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  transform: scaleX(-1);
+}
+
+.hukidasi-content {
+  position: absolute;
+  inset: 8px 8px 24px 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.hukidasi-guzai-img {
+  width: 68px;
+  height: 46px;
+  object-fit: contain;
+}
+
+.hukidasi-guzai-name {
+  font-family: var(--font-mizore);
+  font-size: 13px;
+  font-weight: 700;
+  color: #4a2c1d;
+  line-height: 1.15;
+  margin-top: 2px;
+  white-space: nowrap;
+}
+
+.kyara-status-badge {
+  max-width: 124px;
+  max-height: 82px;
+  object-fit: contain;
+  animation: popInSoft 0.22s ease-out forwards;
+}
+
+@keyframes popInSoft {
+  0% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* 3. テーブル板 (画面下) & 作り途中のお弁当 */
+.ita-layer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 117px;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.play-ita {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 117px;
+  object-fit: cover;
+  z-index: 1;
+}
+
+.bento-table-slots {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 40px;
+  height: 101px;
+  display: flex;
+  justify-content: flex-start;
+  align-items: flex-end;
+  z-index: 2;
+}
+
+.bento-table-slot {
+  position: relative;
+  width: 120px;
+  height: 95px;
+  flex: 0 0 120px;
+  transform-origin: center center;
+}
+
+.bento-table-slot.bento-added-pop {
+  animation: bentoAddedPop 0.3s ease-out;
+}
+
+@keyframes bentoAddedPop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.bento-table-slot+.bento-table-slot {
+  margin-left: -16px;
+}
+
+#bento-table-slot-0 {
+  z-index: 1;
+}
+
+#bento-table-slot-1 {
+  z-index: 2;
+}
+
+#bento-table-slot-2 {
+  z-index: 3;
+}
+
+#bento-table-slot-3 {
+  z-index: 4;
+}
+
+#bento-table-slot-4 {
+  z-index: 5;
+}
+
+#bento-table-slot-5 {
+  z-index: 6;
+}
+
+.bento-part-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+/* 4. のれん (画面上) & 追従HUD */
+.noren-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 70px;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.play-noren {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 70px;
+  object-fit: fill;
+  z-index: 1;
+}
+
+.play-stage.rule-mode .noren-items {
+  display: none;
+}
+
+.noren-items {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+}
+
+.noren-item-wrap {
+  position: absolute;
+  top: 24px;
+  height: 33px;
+}
+
+.noren-zikan-wrap {
+  left: 12px;
+  width: 112px;
+}
+
+.noren-sukoa-wrap {
+  left: 152px;
+  width: 116px;
+}
+
+.noren-teisi-wrap {
+  right: 12px;
+  width: 42px;
+  pointer-events: auto;
+}
+
+.hud-box {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.hud-box-bg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.hud-value {
+  position: absolute;
+  top: 50%;
+  right: 33px;
+  transform: translateY(-52%);
+  font-family: var(--font-mizore);
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffffff;
+  text-align: right;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.hud-box.warning .hud-value {
+  color: #fde047;
+}
+
+.btn-teisi {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  display: block;
+}
+
+.btn-teisi img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.btn-teisi .teisi-default {
+  display: block;
+}
+
+.btn-teisi .teisi-hover {
+  display: none;
+}
+
+.btn-teisi:hover .teisi-default {
+  display: none;
+}
+
+.btn-teisi:hover .teisi-hover {
+  display: block;
+}
+
+.btn-teisi:active {
+  transform: scale(0.95);
+}
+
+/* ＋〇秒・＋〇円 ポップアップ（のれんの下、右端合わせ、AB-昭和丸） */
+.hud-popup-anchor {
+  position: absolute;
+  top: 48px;
+  right: 0;
+  width: 120px;
+  height: 28px;
+  pointer-events: none;
+}
+
+.noren-bonus-popup {
+  position: absolute;
+  top: 0;
+  right: 0;
+  font-family: var(--font-showamaru);
+  font-size: 17px;
+  font-weight: 700;
+  color: #77c029;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9), 0 -1px 0 rgba(255, 255, 255, 0.9), 1px 0 0 rgba(255, 255, 255, 0.9), -1px 0 0 rgba(255, 255, 255, 0.9);
+  white-space: nowrap;
+  animation: norenBonusFade 1.1s ease-out forwards;
+}
+
+@keyframes norenBonusFade {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  20% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  75% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* 5. レイヤーの一番上：出題枠 (gemu_waku) */
+.waku-layer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 52px;
+  z-index: 5;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  pointer-events: none;
+}
+
+.waku-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.waku-choice-pair {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  transition: gap 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.waku-choice-pair.single-active {
+  gap: 0;
+}
+
+.waku-card {
+  position: relative;
+  width: 264px;
+  height: 100px;
+  flex-shrink: 0;
+  transition: width 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.22s ease,
+    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.waku-choice-card {
+  width: 238px;
+  height: 90px;
+}
+
+.waku-card.is-collapsed {
+  width: 0;
+  opacity: 0;
+  transform: scale(0.8);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.waku-card.is-selected {
+  transform: scale(1.03);
+}
+
+.waku-card.shake {
+  animation: wakuShake 0.32s ease;
+}
+
+@keyframes wakuShake {
+
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  25% {
+    transform: translateX(-5px);
+  }
+
+  50% {
+    transform: translateX(5px);
+  }
+
+  75% {
+    transform: translateX(-3px);
+  }
+}
+
+.waku-bg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.waku-text {
+  position: absolute;
+  inset: 14px 36px 24px 36px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.waku-choice-card .waku-text {
+  inset: 12px 32px 21px 32px;
+}
+
+.waku-word {
+  font-family: var(--font-mizore);
+  font-size: 22.5px;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.waku-choice-card .waku-word {
+  font-size: 20.25px;
+}
+
+.waku-romaji {
+  font-family: var(--font-mizore);
+  font-size: 12.75px;
+  letter-spacing: 0.2px;
+  margin-top: 2px;
+  white-space: nowrap;
+}
+
+.waku-choice-card .waku-romaji {
+  font-size: 11.5px;
+}
+
+.waku-romaji .romaji-char {
+  display: inline-block;
+  width: auto;
+  font-size: inherit;
+  font-weight: 400;
+  font-family: var(--font-mizore);
+  color: #b59f8d;
+  text-shadow: none;
+  animation: none;
+  transition: color 0.1s ease;
+}
+
+.waku-romaji .romaji-char.typed {
+  color: #ffffff;
+  text-shadow: none;
+}
+
+.waku-romaji .romaji-char.current {
+  color: #e8d8c8;
+  text-shadow: none;
+  animation: none;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.waku-romaji .romaji-char.pending {
+  color: #b59f8d;
+}
+
+/* 開始前カウントダウン */
+.countdown-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: rgba(0, 0, 0, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.countdown-number {
+  font-family: var(--font-showamaru);
+  font-size: 96px;
+  font-weight: 700;
+  color: #ffffff;
+  text-shadow: none;
+  animation: countdownPop 0.9s ease-out;
+}
+
+@keyframes countdownPop {
+  0% {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+
+  20% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  80% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  100% {
+    opacity: 0.3;
+    transform: scale(0.92);
+  }
+}
+
+/* ルール説明・一時停止 共通60%黒背景オーバーレイ */
+.modal-dim-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ruru-panel,
+.tyudan-panel {
+  position: relative;
+  width: 566px;
+  height: 401px;
+}
+
+.ruru-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.ruru-start-hitbox {
+  position: absolute;
+  left: 41.8%;
+  top: 77.3%;
+  width: 16.4%;
+  height: 7.6%;
+  padding: 0;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: transform 0.08s ease;
+}
+
+.ruru-hover-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: none;
+}
+
+.ruru-start-hitbox:hover .ruru-hover-img {
+  display: block;
+}
+
+.ruru-start-hitbox:active {
+  transform: scale(0.95);
+}
+
+.tyudan-btn {
+  position: absolute;
+  top: 77.3%;
+  width: 16.4%;
+  height: 7.6%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  transition: transform 0.08s ease;
+}
+
+.tyudan-btn:active {
+  transform: scale(0.95);
+}
+
+.tyudan-btn-saisyo {
+  left: 24.3%;
+}
+
+.tyudan-btn-modoru {
+  left: 42.2%;
+}
+
+.tyudan-btn-owaru {
+  left: 59.6%;
+}
+
+.tyudan-hover-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: none;
+}
+
+.tyudan-btn:hover .tyudan-hover-img {
+  display: block;
+}
+
+/* =========================================================
+   スコア画面 (mihon_sukoa 準拠)
+   ========================================================= */
+#screen-gameover {
+  overflow: hidden;
+  background-color: var(--bg-deep);
+  background-image: url('images/haike/haike1.png');
+  background-repeat: repeat;
+  background-size: 51px 42px;
+  animation: bgDiagonalScroll 58s linear infinite;
+  font-family: var(--font-mizore);
+}
+
+.score-stage {
+  position: relative;
+  width: 640px;
+  height: 480px;
+  overflow: hidden;
+}
+
+.sukoa-board {
+  position: absolute;
+  left: 24px;
+  top: 25.5px;
+  width: 591px;
+  height: 429px;
+  z-index: 1;
+}
+
+.sukoa-bg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.sukoa-val {
+  position: absolute;
+  font-family: var(--font-mizore);
+  line-height: 1;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  text-align: right;
+}
+
+/* 今日の売り上げ (5桁余白あり) */
+.sukoa-today {
+  left: 20.5%;
+  top: calc(34.6% - 2px);
+  width: 26.5%;
+  height: 11%;
+  font-size: 30px;
+  font-weight: 700;
+  color: #4a2c1d;
+}
+
+/* 最高売り上げ & 下段の統計数値（文字サイズ統一・5桁余白あり） */
+.sukoa-stat {
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.sukoa-high {
+  left: calc(37.5% - 1px);
+  top: calc(47.6% - 1px);
+  width: 10.6%;
+  height: 5.2%;
+}
+
+.sukoa-bento {
+  left: calc(37.5% - 2px);
+  top: calc(54.4% - 1px);
+  width: 10.6%;
+  height: 5.2%;
+}
+
+.sukoa-ing {
+  left: calc(37.5% - 2px);
+  top: calc(60.4% - 1px);
+  width: 10.6%;
+  height: 5.2%;
+}
+
+.sukoa-kps {
+  left: 17.5%;
+  top: calc(72.0% + 1px);
+  width: 8.2%;
+  height: 5.5%;
+}
+
+.sukoa-keys {
+  left: 30.2%;
+  top: calc(72.0% + 1px);
+  width: 8.0%;
+  height: 5.5%;
+}
+
+.sukoa-miss {
+  left: calc(41.8% - 2px);
+  top: calc(72.0% + 1px);
+  width: 8.0%;
+  height: 5.5%;
+}
+
+/* ひとくちメモ (角度5度回転) */
+.sukoa-memo {
+  position: absolute;
+  left: 350px;
+  top: 134.5px;
+  width: 239px;
+  height: 275px;
+  object-fit: contain;
+  transform: rotate(5deg);
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* 右下ボタン (おわる / もう一度プレイする) */
+.sukoa-actions {
+  position: absolute;
+  right: 44px;
+  bottom: 44px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 3;
+}
+
+.sukoa-action-btn {
+  width: 96px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  position: relative;
+  transition: transform 0.08s ease;
+}
+
+.sukoa-action-btn:active {
+  transform: scale(0.95);
+}
+
+.sukoa-action-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.sukoa-action-btn .btn-img-default {
+  display: block;
+}
+
+.sukoa-action-btn .btn-img-hover {
+  display: none;
+}
+
+.sukoa-action-btn:hover .btn-img-default {
+  display: none;
+}
+
+.sukoa-action-btn:hover .btn-img-hover {
+  display: block;
+}
